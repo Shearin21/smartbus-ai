@@ -1,0 +1,23 @@
+{
+  "packageId": "com.smartbus.ai.tracker",
+  "host": "YOUR-PUBLIC-DOMAIN.example.com",
+  "name": "SmartBus AI",
+  "launcherName": "SmartBus AI",
+  "display": "standalone",
+  "themeColor": "#0F172A",
+  "navigationColor": "#0F172A",
+  "backgroundColor": "#0F172A",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://YOUR-PUBLIC-DOMAIN.example.com/static/icon-512.png",
+  "maskableIconUrl": "https://YOUR-PUBLIC-DOMAIN.example.com/static/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "smartbus"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli"
+}

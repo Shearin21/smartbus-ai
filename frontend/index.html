@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/static/icon-192.png" />
+  <link rel="apple-touch-icon" href="/static/icon-192.png" />
+  <title>SmartBus AI — Live GPS &amp; ST-GNN Arrival Prediction</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🚌</div>
+      <div>
+        <h1>SmartBus AI</h1>
+        <p>Live Hardware GPS Tracking &amp; Graph Neural Network ETA</p>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="Search bus number, route (e.g. 101), or stop..."
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="topbar-actions">
+      <span id="wsStatus" class="pill pill-connecting">Connecting...</span>
+      <button id="installAppBtn" class="btn btn-accent hidden" type="button">
+        Install App
+      </button>
+      <button id="toggleConsoleBtn" class="btn btn-outline" type="button">
+        Hardware &amp; GNN Console
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Town Bus Listings & Route/Stop Explorer -->
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="buses">Town Buses</button>
+        <button class="tab-btn" data-tab="routes">Routes &amp; Stops</button>
+        <button class="tab-btn" data-tab="alerts">
+          Alerts <span id="alertCountBadge" class="badge-count">0</span>
+        </button>
+      </div>
+
+      <section id="tab-buses" class="tab-panel active">
+        <div class="panel-header">
+          <h2>Available Town Buses</h2>
+          <span id="busCountLabel" class="muted">0 active</span>
+        </div>
+        <div id="busList" class="card-list"></div>
+      </section>
+
+      <section id="tab-routes" class="tab-panel">
+        <div class="panel-header">
+          <h2>Routes &amp; Stop Sequence</h2>
+        </div>
+        <label class="field-label" for="routeSelect">Select Route</label>
+        <select id="routeSelect" class="select-input"></select>
+        <div id="routeDetails" class="route-details"></div>
+
+        <div class="divider"></div>
+        <label class="field-label" for="stopSelect">Select Your Bus Stop for Live ETA</label>
+        <select id="stopSelect" class="select-input"></select>
+        <div id="stopSequenceList" class="stop-sequence"></div>
+      </section>
+
+      <section id="tab-alerts" class="tab-panel">
+        <div class="panel-header">
+          <h2>Delay &amp; Dynamic ETA Alerts</h2>
+        </div>
+        <div id="alertsList" class="alerts-list"></div>
+      </section>
+    </aside>
+
+    <!-- Center / Right: Live Map + Selected Stop ETA Board + Selected Bus Inspector -->
+    <section class="workspace">
+      <div id="liveBanner" class="live-banner hidden"></div>
+
+      <div class="map-card">
+        <div class="map-toolbar">
+          <div class="map-title">
+            <strong>Live Town Bus Map</strong>
+            <span class="muted" id="mapSubtitle">Click any stop or bus marker for live ST-GNN ETAs</span>
+          </div>
+          <div class="view-toggle">
+            <button id="btnStreetMap" class="toggle-btn active" type="button">Live Map</button>
+            <button id="btnGraphView" class="toggle-btn" type="button">GNN Graph View</button>
+          </div>
+        </div>
+        <div id="mapContainer" class="map-canvas"></div>
+        <svg id="graphSvg" class="graph-canvas hidden" viewBox="0 0 900 520"></svg>
+      </div>
+
+      <div class="bottom-grid">
+        <!-- Stop Arrival Board -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <div>
+              <h3 id="selectedStopTitle">Select a Bus Stop</h3>
+              <p id="selectedStopMeta" class="muted">Real-time arrival predictions at your chosen stop</p>
+            </div>
+            <span id="stopCongestionBadge" class="pill pill-neutral">Traffic: Normal</span>
+          </div>
+          <div id="stopArrivalsBoard" class="arrivals-board"></div>
+        </div>
+
+        <!-- Selected Bus & Alternative Suggestions -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <div>
+              <h3 id="selectedBusTitle">Select a Bus</h3>
+              <p id="selectedBusMeta" class="muted">Live GPS telemetry, route progress &amp; alternative buses</p>
+            </div>
+            <span id="selectedBusSource" class="pill pill-neutral">—</span>
+          </div>
+          <div id="busInspector" class="bus-inspector"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hardware & Operator Console Drawer -->
+  <div id="consoleModal" class="modal hidden">
+    <div class="modal-backdrop" id="consoleBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2>Hardware GPS Telemetry, ST-GNN Metrics &amp; Operator Events</h2>
+          <p class="muted">Inspect ESP32/Serial GPS packets, GNN accuracy, or test delay &amp; congestion events</p>
+        </div>
+        <button id="closeConsoleBtn" class="btn btn-outline" type="button">Close</button>
+      </div>
+
+      <div class="console-grid">
+        <div class="console-box">
+          <h3>ST-GNN + GRU Model Status</h3>
+          <div id="gnnMetricsBox" class="metrics-box">Loading...</div>
+        </div>
+
+        <div class="console-box">
+          <h3>Operator Delay &amp; Traffic Controls</h3>
+          <form id="delayForm" class="console-form">
+            <label>Affected Bus</label>
+            <select id="delayBusSelect" class="select-input"></select>
+
+            <label>Delay Reason</label>
+            <select id="delayReasonSelect" class="select-input">
+              <option value="Traffic congestion">Traffic congestion</option>
+              <option value="Road closure">Road closure</option>
+              <option value="Vehicle-related issue">Vehicle-related issue</option>
+              <option value="Unverified delay (test unknown cause)">Unverified delay (test unknown cause)</option>
+            </select>
+
+            <div class="form-row">
+              <div>
+                <label>Extra Delay (min)</label>
+                <input id="delayMinutesInput" type="number" min="2" max="45" value="6" class="select-input" />
+              </div>
+              <div class="checkbox-wrap">
+                <label class="checkbox-label">
+                  <input id="delayVerifiedCheck" type="checkbox" checked />
+                  Verified by Operator
+                </label>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Trigger Delay Event</button>
+              <button type="button" id="clearDelaysBtn" class="btn btn-outline">Clear All Delays</button>
+            </div>
+          </form>
+
+          <div class="divider"></div>
+          <div class="btn-row">
+            <button type="button" id="injectHwPacketBtn" class="btn btn-accent">
+              Simulate ESP32 Hardware GPS Packet (BUS-101A)
+            </button>
+          </div>
+        </div>
+
+        <div class="console-box console-wide">
+          <div class="panel-header">
+            <h3>Recent Live GPS Hardware &amp; Telemetry Packets</h3>
+            <button type="button" id="refreshLogsBtn" class="btn btn-outline btn-sm">Refresh</button>
+          </div>
+          <div id="telemetryLogsTable" class="logs-table"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "architecture": "SpatioTemporalETAModel (2-Layer GCN + GRU + Edge MLP)",
+  "num_stops_nodes": 14,
+  "total_samples": 4140,
+  "train_samples": 3394,
+  "val_samples": 746,
+  "historical_csv_rows": 2500,
+  "epochs": 65,
+  "best_val_mae_minutes": 0.3451,
+  "final_val_rmse_minutes": 0.6189,
+  "training_seconds": 49.11,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 3.613,
+      "val_mae_min": 2.543,
+      "val_rmse_min": 3.8793
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.5787,
+      "val_mae_min": 0.91,
+      "val_rmse_min": 1.4973
+    },
+    {
+      "epoch": 25,
+      "train_loss": 0.3346,
+      "val_mae_min": 0.4446,
+      "val_rmse_min": 0.7622
+    },
+    {
+      "epoch": 45,
+      "train_loss": 0.2518,
+      "val_mae_min": 0.3736,
+      "val_rmse_min": 0.6989
+    },
+    {
+      "epoch": 65,
+      "train_loss": 0.2127,
+      "val_mae_min": 0.3457,
+      "val_rmse_min": 0.6189
+    }
+  ]
+}
