@@ -1,5 +1,6 @@
 """Shared configuration for the Smart Bus Arrival Time Prediction system."""
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -13,10 +14,10 @@ MODEL_PATH = ARTIFACTS_DIR / "st_gnn_eta.pt"
 METRICS_PATH = ARTIFACTS_DIR / "training_metrics.json"
 HISTORICAL_CSV_PATH = DATA_DIR / "historical_travel_times.csv"
 
-# Server & telemetry defaults
-API_HOST = "0.0.0.0"
-API_PORT = 8000
-DEVICE_API_KEY = "smartbus-dev-key-2026"
+# Server & telemetry defaults (overridable via Render/env vars)
+API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_PORT = int(os.getenv("PORT", "8000"))
+DEVICE_API_KEY = os.getenv("DEVICE_API_KEY", "smartbus-dev-key-2026")
 
 # GNN / Deep Learning hyperparameters
 SEQUENCE_LEN = 6          # Recent historical/window time steps per stop
