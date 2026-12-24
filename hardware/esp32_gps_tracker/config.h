@@ -6,8 +6,8 @@
 #define WIFI_PASSWORD   "12345678"
 
 // --- Backend Telemetry Endpoint ---
-// Replace with your laptop/server LAN IP (e.g., "http://192.168.1.45:8000/api/v1/telemetry/gps")
-#define SERVER_URL      "http://10.129.41.221:8000/api/v1/telemetry/gps"
+// Render Cloud HTTPS Endpoint (public 24/7 server)
+#define SERVER_URL      "https://smartbus-ai-35mm.onrender.com/api/v1/telemetry/gps"
 #define DEVICE_API_KEY  "smartbus-dev-key-2026"
 
 // --- Bus & Hardware Identity ---

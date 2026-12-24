@@ -11,6 +11,7 @@
  */
 
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <TinyGPS++.h>
 #include "config.h"
@@ -71,8 +72,16 @@ bool postTelemetryJson(const TelemetrySample &s) {
   if (WiFi.status() != WL_CONNECTED) return false;
 
   HTTPClient http;
-  http.begin(SERVER_URL);
-  http.setTimeout(3500);
+  WiFiClientSecure secureClient;
+  const bool useHttps = String(SERVER_URL).startsWith("https://");
+  if (useHttps) {
+    secureClient.setInsecure();  // Skip root CA check for Render HTTPS demo
+    http.begin(secureClient, SERVER_URL);
+    http.setTimeout(8000);
+  } else {
+    http.begin(SERVER_URL);
+    http.setTimeout(3500);
+  }
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Device-Key", DEVICE_API_KEY);
 
